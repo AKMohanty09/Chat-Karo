@@ -4,7 +4,7 @@ import React, { createContext, useContext, useState, useEffect, ReactNode, useCa
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import type { User } from '@/lib/types';
-import { loginUser, registerUser } from '@/lib/auth-actions';
+import { loginUser, registerUser, logoutUser, updateUserActivity } from '@/lib/auth-actions';
 
 interface AuthContextType {
   user: User | null;
@@ -36,6 +36,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  useEffect(() => {
+    let activityInterval: NodeJS.Timeout;
+    if (user) {
+      // Update activity every 30 seconds
+      activityInterval = setInterval(() => {
+        updateUserActivity(user.email);
+      }, 30000);
+    }
+    return () => {
+      if (activityInterval) {
+        clearInterval(activityInterval);
+      }
+    };
+  }, [user]);
+
   const login = useCallback(async (email: string, pass: string) => {
     const response = await loginUser(email, pass);
     if (response.success && response.user) {
@@ -66,11 +81,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [router, toast]);
 
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
+    if (user) {
+        await logoutUser(user.email);
+    }
     sessionStorage.removeItem('chatkaro-user');
     setUser(null);
     router.push('/login');
-  }, [router]);
+  }, [user, router]);
 
   return (
     <AuthContext.Provider value={{ user, loading, login, register, logout }}>

@@ -31,10 +31,12 @@ export async function registerUser(
       name,
       email,
       password: hashedPassword,
+      isOnline: true,
+      lastSeen: new Date(),
     });
 
     if (result.insertedId) {
-      const user: User = { name, email };
+      const user: User = { name, email, isOnline: true, lastSeen: new Date() };
       return { success: true, message: 'Registration successful!', user };
     } else {
       return { success: false, message: 'Failed to create user.' };
@@ -62,8 +64,10 @@ export async function loginUser(email: string, password: string):Promise<AuthRes
         if (!isPasswordValid) {
             return { success: false, message: 'Invalid email or password.' };
         }
+
+        await usersCollection.updateOne({ email }, { $set: { isOnline: true, lastSeen: new Date() } });
         
-        const user: User = { name: userDoc.name, email: userDoc.email };
+        const user: User = { name: userDoc.name, email: userDoc.email, isOnline: true, lastSeen: new Date(userDoc.lastSeen) };
         return { success: true, message: 'Login successful!', user };
 
     } catch (error) {
@@ -72,15 +76,54 @@ export async function loginUser(email: string, password: string):Promise<AuthRes
     }
 }
 
+export async function logoutUser(email: string): Promise<{success: boolean}> {
+    try {
+        const client = await clientPromise;
+        const db = client.db();
+        await db.collection('users').updateOne({ email }, { $set: { isOnline: false, lastSeen: new Date() } });
+        return { success: true };
+    } catch (error) {
+        console.error('Logout error:', error);
+        return { success: false };
+    }
+}
+
+
 export async function getUsers(): Promise<User[]> {
     try {
         const client = await clientPromise;
         const db = client.db();
         const usersCollection = db.collection('users');
-        const users = await usersCollection.find({}, { projection: { name: 1, email: 1, _id: 0 } }).toArray();
-        return users as User[];
+        const users = await usersCollection.find({}, { projection: { name: 1, email: 1, isOnline: 1, lastSeen: 1, _id: 0 } }).toArray();
+        return users.map(u => ({...u, lastSeen: u.lastSeen ? new Date(u.lastSeen) : undefined})) as User[];
     } catch (error) {
         console.error('Error fetching users:', error);
         return [];
+    }
+}
+
+export async function updateUserActivity(email: string): Promise<{success: boolean}> {
+    try {
+        const client = await clientPromise;
+        const db = client.db();
+        await db.collection('users').updateOne({ email }, { $set: { lastSeen: new Date(), isOnline: true } });
+        return { success: true };
+    } catch (error) {
+        return { success: false };
+    }
+}
+
+export async function getUserStatus(email: string): Promise<{isOnline?: boolean; lastSeen?: Date} | null> {
+    try {
+        const client = await clientPromise;
+        const db = client.db();
+        const user = await db.collection('users').findOne({ email }, { projection: { isOnline: 1, lastSeen: 1, _id: 0 } });
+        if (user) {
+            return { isOnline: user.isOnline, lastSeen: user.lastSeen ? new Date(user.lastSeen) : undefined };
+        }
+        return null;
+    } catch (error) {
+        console.error('Error fetching user status:', error);
+        return null;
     }
 }

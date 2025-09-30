@@ -8,8 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ArrowLeft, Send, Trash2 } from "lucide-react";
 import { getMessages, sendMessage, clearChat } from "@/lib/chat-actions";
+import { getUserStatus } from "@/lib/auth-actions";
 import type { Message } from "@/lib/types";
 import { ChatBubble } from "./chat-bubble";
+import { formatDistanceToNow, format } from "date-fns";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,6 +29,7 @@ export default function ChatPage() {
   const params = useParams();
   const recipientEmail = useMemo(() => decodeURIComponent(params.email as string), [params.email]);
   const [recipientName, setRecipientName] = useState("");
+  const [recipientStatus, setRecipientStatus] = useState<{isOnline?: boolean, lastSeen?: Date} | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [newMessage, setNewMessage] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -36,10 +39,12 @@ export default function ChatPage() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
-  const fetchMessages = useCallback(async () => {
+  const fetchMessagesAndStatus = useCallback(async () => {
     if (user) {
       const fetchedMessages = await getMessages(user.email, recipientEmail);
       setMessages(fetchedMessages);
+      const status = await getUserStatus(recipientEmail);
+      setRecipientStatus(status);
     }
   }, [user, recipientEmail]);
 
@@ -58,10 +63,10 @@ export default function ChatPage() {
   }, [recipientEmail]);
 
   useEffect(() => {
-    fetchMessages();
-    const interval = setInterval(fetchMessages, 2000); // Poll every 2 seconds
+    fetchMessagesAndStatus();
+    const interval = setInterval(fetchMessagesAndStatus, 2000);
     return () => clearInterval(interval);
-  }, [fetchMessages]);
+  }, [fetchMessagesAndStatus]);
 
   useEffect(() => {
     scrollToBottom();
@@ -95,6 +100,16 @@ export default function ChatPage() {
 
   const recipientInitial = recipientName ? recipientName.charAt(0).toUpperCase() : "?";
 
+  const renderStatus = () => {
+    if (recipientStatus?.isOnline) {
+      return <p className="text-xs text-green-500">Online</p>;
+    }
+    if (recipientStatus?.lastSeen) {
+      return <p className="text-xs text-muted-foreground">Last seen {formatDistanceToNow(new Date(recipientStatus.lastSeen), { addSuffix: true })}</p>
+    }
+    return <p className="text-xs text-muted-foreground">Offline</p>;
+  }
+
   return (
     <div className="flex flex-col h-screen bg-background">
       <header className="flex h-16 items-center justify-between border-b bg-card px-4 md:px-6 sticky top-0 z-10">
@@ -108,7 +123,7 @@ export default function ChatPage() {
              </Avatar>
              <div>
                 <p className="font-semibold">{recipientName}</p>
-                <p className="text-xs text-muted-foreground">Online</p>
+                {renderStatus()}
              </div>
           </div>
         </div>

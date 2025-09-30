@@ -1,6 +1,8 @@
 export type User = {
   name: string;
   email: string;
+  isOnline?: boolean;
+  lastSeen?: Date;
 };
 
 export type Message = {

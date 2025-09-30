@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LogOut, MessageCircle } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getUsers } from "@/lib/auth-actions";
+import { getUsers, updateUserActivity } from "@/lib/auth-actions";
 import type { User } from "@/lib/types";
 
 export default function DashboardPage() {
@@ -26,6 +26,7 @@ export default function DashboardPage() {
   
   const fetchUsers = useCallback(async () => {
     if (user) {
+      await updateUserActivity(user.email);
       const fetchedUsers = await getUsers();
       setUsers(fetchedUsers.filter((u) => u.email !== user.email));
       setUsersLoading(false);
@@ -117,8 +118,9 @@ export default function DashboardPage() {
                     className="flex items-center space-x-4 rounded-md border p-4 cursor-pointer hover:bg-muted"
                     onClick={() => openChat(u.email)}
                   >
-                    <Avatar className="h-12 w-12">
+                    <Avatar className="relative h-12 w-12">
                       <AvatarFallback>{u.name.charAt(0).toUpperCase()}</AvatarFallback>
+                      {u.isOnline && <div className="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-green-500 border-2 border-background" />}
                     </Avatar>
                     <div className="flex-1">
                       <p className="text-sm font-medium leading-none">
