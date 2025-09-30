@@ -113,7 +113,22 @@ export async function updateUserActivity(email: string): Promise<{success: boole
     try {
         const client = await clientPromise;
         const db = client.db();
-        await db.collection('users').updateOne({ email }, { $set: { lastSeen: new Date(), isOnline: true } });
+        const usersCollection = db.collection('users');
+
+        const user = await usersCollection.findOne({ email }, { projection: { lastSeen: 1 } });
+        if (!user) return { success: false };
+
+        const now = new Date();
+        const lastSeen = new Date(user.lastSeen);
+        const diffInSeconds = (now.getTime() - lastSeen.getTime()) / 1000;
+        
+        // Only update if last seen is more than 30 seconds ago
+        if (diffInSeconds > 30) {
+            await usersCollection.updateOne({ email }, { $set: { lastSeen: now, isOnline: true } });
+        } else if (!user.isOnline) {
+             await usersCollection.updateOne({ email }, { $set: { isOnline: true } });
+        }
+
         return { success: true };
     } catch (error) {
         return { success: false };

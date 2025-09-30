@@ -22,6 +22,26 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Skeleton } from "@/components/ui/skeleton";
+
+
+const ChatSkeleton = () => (
+    <div className="space-y-4">
+        <div className="flex items-end gap-2 justify-start">
+            <Skeleton className="h-16 w-48 rounded-lg" />
+        </div>
+        <div className="flex items-end gap-2 justify-end">
+            <Skeleton className="h-20 w-56 rounded-lg" />
+        </div>
+        <div className="flex items-end gap-2 justify-start">
+            <Skeleton className="h-12 w-40 rounded-lg" />
+        </div>
+        <div className="flex items-end gap-2 justify-end">
+            <Skeleton className="h-16 w-48 rounded-lg" />
+        </div>
+    </div>
+);
+
 
 export default function ChatPage() {
   const { user, loading } = useAuth();
@@ -36,6 +56,7 @@ export default function ChatPage() {
   const [isClearAlertOpen, setIsClearAlertOpen] = useState(false);
   const [isRecipientTyping, setIsRecipientTyping] = useState(false);
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const [initialLoading, setInitialLoading] = useState(true);
 
 
   const scrollToBottom = () => {
@@ -59,8 +80,9 @@ export default function ChatPage() {
         });
       }
       setIsRecipientTyping(typingStatus.isTyping);
+      if(initialLoading) setInitialLoading(false);
     }
-  }, [user, recipientEmail]);
+  }, [user, recipientEmail, initialLoading]);
 
 
   useEffect(() => {
@@ -93,7 +115,30 @@ export default function ChatPage() {
 
 
   if (loading || !user) {
-    return <div>Loading...</div>;
+    return (
+        <div className="flex flex-col h-screen bg-background">
+             <header className="flex h-16 items-center justify-between border-b bg-card px-4 md:px-6 sticky top-0 z-10">
+                <div className="flex items-center gap-4">
+                    <Skeleton className="h-8 w-8" />
+                    <div className="flex items-center gap-3">
+                        <Skeleton className="h-10 w-10 rounded-full" />
+                        <div>
+                            <Skeleton className="h-4 w-24 mb-1" />
+                            <Skeleton className="h-3 w-16" />
+                        </div>
+                    </div>
+                </div>
+                <Skeleton className="h-8 w-8" />
+            </header>
+            <main className="flex-1 overflow-y-auto p-4 md:p-6"><ChatSkeleton /></main>
+             <footer className="border-t bg-card p-4 md:p-6 sticky bottom-0">
+                <div className="flex items-center gap-2">
+                    <Skeleton className="h-10 flex-1" />
+                    <Skeleton className="h-10 w-20" />
+                </div>
+            </footer>
+        </div>
+    );
   }
   
   const handleSendMessage = async (e: React.FormEvent) => {
@@ -178,12 +223,14 @@ export default function ChatPage() {
       </header>
 
       <main className="flex-1 overflow-y-auto p-4 md:p-6">
-        <div className="space-y-4">
-          {messages.map((msg, index) => (
-             <ChatBubble key={index} message={msg} isSender={msg.senderEmail === user.email} />
-          ))}
-          <div ref={messagesEndRef} />
-        </div>
+        { initialLoading ? <ChatSkeleton /> :
+            <div className="space-y-4">
+            {messages.map((msg, index) => (
+                <ChatBubble key={index} message={msg} isSender={msg.senderEmail === user.email} />
+            ))}
+            <div ref={messagesEndRef} />
+            </div>
+        }
       </main>
 
       <footer className="border-t bg-card p-4 md:p-6 sticky bottom-0">
@@ -218,5 +265,3 @@ export default function ChatPage() {
     </div>
   );
 }
-
-    
