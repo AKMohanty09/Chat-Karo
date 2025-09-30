@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuth } from "@/components/providers/auth-provider";
-import { useRouter } from "next/navigation";
+import { useRouter, useParams } from "next/navigation";
 import { useEffect, useState, useMemo } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -9,10 +9,11 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card";
 import { ArrowLeft, Send } from "lucide-react";
 
-export default function ChatPage({ params }: { params: { email: string } }) {
+export default function ChatPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
-  const recipientEmail = useMemo(() => decodeURIComponent(params.email), [params.email]);
+  const params = useParams();
+  const recipientEmail = useMemo(() => decodeURIComponent(params.email as string), [params.email]);
   const [recipientName, setRecipientName] = useState("");
 
   useEffect(() => {
