@@ -62,7 +62,7 @@ export function AudioPlayer({ src, isSender }: AudioPlayerProps) {
   }, []);
 
   return (
-    <div className="flex items-center gap-3 w-48 sm:w-56">
+    <div className="flex items-center gap-3 w-48 sm:w-56 group/player">
       <audio ref={audioRef} src={src} preload="metadata" />
       <button onClick={handlePlayPause} className={cn("flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center", isSender ? "bg-primary-foreground text-primary" : "bg-primary text-primary-foreground")}>
         {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
