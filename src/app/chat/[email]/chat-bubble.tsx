@@ -3,8 +3,9 @@
 import type { Message } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { Check, CheckCheck, Reply, X } from 'lucide-react';
+import { Check, CheckCheck, Reply } from 'lucide-react';
 import { useAuth } from '@/components/providers/auth-provider';
+import { AudioPlayer } from './audio-player';
 
 type ChatBubbleProps = {
   message: Message;
@@ -26,7 +27,7 @@ export function ChatBubble({ message, isSender, onReply }: ChatBubbleProps) {
   const renderMessageContent = () => {
     if (message.audioUrl) {
       return (
-        <audio controls src={message.audioUrl} className="w-full max-w-xs" />
+        <AudioPlayer src={message.audioUrl} isSender={isSender} />
       );
     }
     return <p className="text-sm break-words">{message.content}</p>;
@@ -49,7 +50,7 @@ export function ChatBubble({ message, isSender, onReply }: ChatBubbleProps) {
         </div>
         <div
             className={cn(
-            "max-w-xs rounded-lg p-2 md:max-w-md",
+            "max-w-xs rounded-lg p-2 md:max-w-md w-full",
             isSender
                 ? "bg-primary text-primary-foreground order-2"
                 : "bg-muted order-1"
@@ -74,5 +75,3 @@ export function ChatBubble({ message, isSender, onReply }: ChatBubbleProps) {
     </div>
   );
 }
-
-    
