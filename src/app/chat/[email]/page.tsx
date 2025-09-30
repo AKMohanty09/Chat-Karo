@@ -11,7 +11,7 @@ import { getMessages, sendMessage, clearChat } from "@/lib/chat-actions";
 import { getUserStatus } from "@/lib/auth-actions";
 import type { Message } from "@/lib/types";
 import { ChatBubble } from "./chat-bubble";
-import { formatDistanceToNow, format } from "date-fns";
+import { formatDistanceToNow } from "date-fns";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -44,7 +44,12 @@ export default function ChatPage() {
       const fetchedMessages = await getMessages(user.email, recipientEmail);
       setMessages(fetchedMessages);
       const status = await getUserStatus(recipientEmail);
-      setRecipientStatus(status);
+      if (status) {
+        setRecipientStatus({
+            isOnline: status.isOnline,
+            lastSeen: status.lastSeen ? new Date(status.lastSeen) : undefined
+        });
+      }
     }
   }, [user, recipientEmail]);
 
@@ -105,7 +110,7 @@ export default function ChatPage() {
       return <p className="text-xs text-green-500">Online</p>;
     }
     if (recipientStatus?.lastSeen) {
-      return <p className="text-xs text-muted-foreground">Last seen {formatDistanceToNow(new Date(recipientStatus.lastSeen), { addSuffix: true })}</p>
+      return <p className="text-xs text-muted-foreground">Last seen {formatDistanceToNow(recipientStatus.lastSeen, { addSuffix: true })}</p>
     }
     return <p className="text-xs text-muted-foreground">Offline</p>;
   }

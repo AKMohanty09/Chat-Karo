@@ -67,7 +67,7 @@ export async function loginUser(email: string, password: string):Promise<AuthRes
 
         await usersCollection.updateOne({ email }, { $set: { isOnline: true, lastSeen: new Date() } });
         
-        const user: User = { name: userDoc.name, email: userDoc.email, isOnline: true, lastSeen: new Date(userDoc.lastSeen) };
+        const user: User = { name: userDoc.name, email: userDoc.email, isOnline: true, lastSeen: userDoc.lastSeen };
         return { success: true, message: 'Login successful!', user };
 
     } catch (error) {
@@ -95,7 +95,14 @@ export async function getUsers(): Promise<User[]> {
         const db = client.db();
         const usersCollection = db.collection('users');
         const users = await usersCollection.find({}, { projection: { name: 1, email: 1, isOnline: 1, lastSeen: 1, _id: 0 } }).toArray();
-        return users.map(u => ({...u, lastSeen: u.lastSeen ? new Date(u.lastSeen) : undefined})) as User[];
+        
+        return users.map(u => ({
+            name: u.name,
+            email: u.email,
+            isOnline: u.isOnline,
+            lastSeen: u.lastSeen
+        })) as User[];
+
     } catch (error) {
         console.error('Error fetching users:', error);
         return [];
@@ -119,7 +126,7 @@ export async function getUserStatus(email: string): Promise<{isOnline?: boolean;
         const db = client.db();
         const user = await db.collection('users').findOne({ email }, { projection: { isOnline: 1, lastSeen: 1, _id: 0 } });
         if (user) {
-            return { isOnline: user.isOnline, lastSeen: user.lastSeen ? new Date(user.lastSeen) : undefined };
+            return { isOnline: user.isOnline, lastSeen: user.lastSeen };
         }
         return null;
     } catch (error) {
