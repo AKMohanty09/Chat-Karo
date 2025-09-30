@@ -66,6 +66,10 @@ export default function DashboardPage() {
   }
 
   const userInitial = user.name ? user.name.charAt(0).toUpperCase() : "?";
+  
+  const openChat = (email: string) => {
+    router.push(`/chat/${encodeURIComponent(email)}`);
+  };
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
@@ -102,23 +106,23 @@ export default function DashboardPage() {
                       <Skeleton className="h-12 w-12 rounded-full" />
                       <div className="flex-1 space-y-2">
                         <Skeleton className="h-4 w-3/4" />
-                        <Skeleton className="h-4 w-1/2" />
                       </div>
                     </div>
                   ))}
                 </div>
               ) : (
                 users.map((u) => (
-                  <div key={u.email} className="flex items-center space-x-4 rounded-md border p-4">
+                  <div 
+                    key={u.email} 
+                    className="flex items-center space-x-4 rounded-md border p-4 cursor-pointer hover:bg-muted"
+                    onClick={() => openChat(u.email)}
+                  >
                     <Avatar className="h-12 w-12">
                       <AvatarFallback>{u.name.charAt(0).toUpperCase()}</AvatarFallback>
                     </Avatar>
-                    <div className="flex-1 space-y-1">
+                    <div className="flex-1">
                       <p className="text-sm font-medium leading-none">
                         {u.name}
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        {u.email}
                       </p>
                     </div>
                   </div>
