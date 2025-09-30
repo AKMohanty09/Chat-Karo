@@ -6,7 +6,7 @@ import { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ArrowLeft, Send, Trash2 } from "lucide-react";
+import { ArrowLeft, Send, Trash2, X } from "lucide-react";
 import { getMessages, sendMessage, clearChat } from "@/lib/chat-actions";
 import { getUserStatus } from "@/lib/auth-actions";
 import type { Message } from "@/lib/types";
@@ -55,6 +55,8 @@ export default function ChatPage() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const [isClearAlertOpen, setIsClearAlertOpen] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
+  const [replyingTo, setReplyingTo] = useState<Message | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
 
   const scrollToBottom = () => {
@@ -142,10 +144,18 @@ export default function ChatPage() {
     e.preventDefault();
     if (newMessage.trim() === "") return;
 
-    const response = await sendMessage(user.email, recipientEmail, newMessage.trim());
+    const replyToData = replyingTo ? {
+      _id: replyingTo._id!,
+      content: replyingTo.content,
+      senderEmail: replyingTo.senderEmail
+    } : undefined;
+
+    const response = await sendMessage(user.email, recipientEmail, newMessage.trim(), replyToData);
+
     if (response.success && response.message) {
       setMessages(prev => [...prev, response.message!]);
       setNewMessage("");
+      setReplyingTo(null);
     }
   };
 
@@ -157,6 +167,11 @@ export default function ChatPage() {
         }
         setIsClearAlertOpen(false);
     }
+  };
+
+  const handleStartReply = (message: Message) => {
+    setReplyingTo(message);
+    inputRef.current?.focus();
   };
   
   const handleTyping = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -202,7 +217,12 @@ export default function ChatPage() {
         { initialLoading ? <ChatSkeleton /> :
             <div className="space-y-4">
             {messages.map((msg, index) => (
-                <ChatBubble key={index} message={msg} isSender={msg.senderEmail === user.email} />
+                <ChatBubble 
+                    key={index} 
+                    message={msg} 
+                    isSender={msg.senderEmail === user.email}
+                    onReply={handleStartReply}
+                />
             ))}
             <div ref={messagesEndRef} />
             </div>
@@ -210,10 +230,22 @@ export default function ChatPage() {
       </main>
 
       <footer className="border-t bg-card p-4 md:p-6 sticky bottom-0">
+         {replyingTo && (
+            <div className="bg-muted p-2 rounded-t-md flex justify-between items-center text-sm">
+                <div className="border-l-2 border-primary pl-2">
+                    <p className="font-bold">Replying to {replyingTo.senderEmail === user.email ? 'yourself' : recipientName}</p>
+                    <p className="text-muted-foreground truncate">{replyingTo.content}</p>
+                </div>
+                <Button variant="ghost" size="icon" onClick={() => setReplyingTo(null)}>
+                    <X className="h-4 w-4" />
+                </Button>
+            </div>
+         )}
          <form onSubmit={handleSendMessage} className="flex items-center gap-2">
             <Input
+              ref={inputRef}
               placeholder="Type a message..."
-              className="flex-1"
+              className={cn("flex-1", replyingTo ? "rounded-t-none" : "")}
               value={newMessage}
               onChange={handleTyping}
             />

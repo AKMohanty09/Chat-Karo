@@ -7,7 +7,8 @@ import type { Message } from './types';
 export async function sendMessage(
   senderEmail: string,
   recipientEmail: string,
-  content: string
+  content: string,
+  replyTo?: Message['replyTo']
 ): Promise<{ success: boolean; message?: Message }> {
   try {
     const client = await clientPromise;
@@ -20,6 +21,7 @@ export async function sendMessage(
       content,
       timestamp: new Date(),
       status: 'sent',
+      ...(replyTo && { replyTo })
     };
 
     const result = await messagesCollection.insertOne(message);
@@ -70,7 +72,11 @@ export async function getMessages(
     return messages.map(msg => ({
         ...msg,
         _id: msg._id.toString(),
-        timestamp: new Date(msg.timestamp)
+        timestamp: new Date(msg.timestamp),
+        ...(msg.replyTo && { replyTo: {
+            ...msg.replyTo,
+            _id: msg.replyTo._id.toString()
+        }})
     })) as Message[];
   } catch (error) {
     console.error('Error fetching messages:', error);

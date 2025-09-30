@@ -17,4 +17,9 @@ export type Message = {
   content: string;
   timestamp: Date;
   status: 'sent' | 'delivered' | 'read';
+  replyTo?: {
+    _id: string;
+    content: string;
+    senderEmail: string;
+  }
 };
