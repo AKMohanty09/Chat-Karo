@@ -138,7 +138,7 @@ export default function DashboardPage() {
                     className="flex items-center space-x-4 rounded-md p-4 cursor-pointer hover:bg-muted"
                     onClick={() => openChat(u.email)}
                   >
-                    <Avatar className="relative h-12 w-12">
+                    <Avatar className="relative h-12 w-12 border-2 border-primary">
                       <AvatarFallback>{u.name.charAt(0).toUpperCase()}</AvatarFallback>
                       {u.isOnline && <div className="absolute bottom-0 right-0 h-3.5 w-3.5 rounded-full bg-green-500 border-2 border-card" />}
                     </Avatar>
