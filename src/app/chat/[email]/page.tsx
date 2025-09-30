@@ -42,26 +42,26 @@ export default function ChatPage() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
-  const fetchMessagesAndStatus = useCallback(async () => {
+  const fetchChatData = useCallback(async () => {
     if (user) {
-      const fetchedMessages = await getMessages(user.email, recipientEmail);
+      const [fetchedMessages, status, typingStatus] = await Promise.all([
+        getMessages(user.email, recipientEmail),
+        getUserStatus(recipientEmail),
+        getTypingStatus(user.email, recipientEmail)
+      ]);
+
       setMessages(fetchedMessages);
-      const status = await getUserStatus(recipientEmail);
+
       if (status) {
         setRecipientStatus({
             isOnline: status.isOnline,
             lastSeen: status.lastSeen ? new Date(status.lastSeen) : undefined
         });
       }
+      setIsRecipientTyping(typingStatus.isTyping);
     }
   }, [user, recipientEmail]);
 
-  const checkTypingStatus = useCallback(async () => {
-    if(user) {
-        const { isTyping } = await getTypingStatus(user.email, recipientEmail);
-        setIsRecipientTyping(isTyping);
-    }
-  }, [user, recipientEmail]);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -78,17 +78,14 @@ export default function ChatPage() {
   }, [recipientEmail]);
 
   useEffect(() => {
-    fetchMessagesAndStatus();
-    checkTypingStatus();
+    fetchChatData();
 
-    const messagesInterval = setInterval(fetchMessagesAndStatus, 2000);
-    const typingInterval = setInterval(checkTypingStatus, 1000);
+    const interval = setInterval(fetchChatData, 2000);
 
     return () => {
-        clearInterval(messagesInterval);
-        clearInterval(typingInterval);
+        clearInterval(interval);
     }
-  }, [fetchMessagesAndStatus, checkTypingStatus]);
+  }, [fetchChatData]);
 
   useEffect(() => {
     scrollToBottom();
@@ -108,7 +105,7 @@ export default function ChatPage() {
       setMessages(prev => [...prev, response.message!]);
       setNewMessage("");
       if(typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
-      setTypingStatus(user.email, recipientEmail, false);
+      await setTypingStatus(user.email, recipientEmail, false);
     }
   };
 
@@ -146,10 +143,10 @@ export default function ChatPage() {
 
   const renderStatus = () => {
     if (isRecipientTyping) {
-        return <p className="text-xs text-green-500">typing...</p>;
+        return <p className="text-xs text-chart-2">typing...</p>;
     }
     if (recipientStatus?.isOnline) {
-      return <p className="text-xs text-green-500">Online</p>;
+      return <p className="text-xs text-chart-2">Online</p>;
     }
     if (recipientStatus?.lastSeen) {
       return <p className="text-xs text-muted-foreground">Last seen {formatDistanceToNow(recipientStatus.lastSeen, { addSuffix: true })}</p>
@@ -221,3 +218,5 @@ export default function ChatPage() {
     </div>
   );
 }
+
+    

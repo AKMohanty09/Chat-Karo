@@ -25,7 +25,7 @@ export async function sendMessage(
     const result = await messagesCollection.insertOne(message);
 
     if (result.insertedId) {
-      return { success: true, message: { ...message, _id: result.insertedId.toString(), status: 'sent' } as Message };
+      return { success: true, message: { ...message, _id: result.insertedId.toString() } as Message };
     } else {
       return { success: false };
     }
@@ -46,12 +46,13 @@ export async function getMessages(
     
     // Mark messages as read when they are fetched by the recipient
     await messagesCollection.updateMany(
-        { recipientEmail: user1Email, senderEmail: user2Email, status: { $in: ['sent', 'delivered'] } },
+        { recipientEmail: user1Email, senderEmail: user2Email, status: { $ne: 'read' } },
         { $set: { status: 'read' } }
     );
-    // Mark messages as delivered
+    // Mark our own sent messages as 'delivered' if they were only 'sent', assuming the fetch means the other user is likely online.
+    // This is an optimistic update. A more robust system might use web sockets.
     await messagesCollection.updateMany(
-        { recipientEmail: user1Email, senderEmail: user2Email, status: 'sent' },
+        { senderEmail: user1Email, recipientEmail: user2Email, status: 'sent' },
         { $set: { status: 'delivered' } }
     );
 
@@ -146,3 +147,5 @@ export async function getTypingStatus(userEmail: string, recipientEmail: string)
         return { isTyping: false };
     }
 }
+
+    
