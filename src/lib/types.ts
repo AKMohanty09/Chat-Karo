@@ -3,6 +3,11 @@ export type User = {
   email: string;
   isOnline?: boolean;
   lastSeen?: Date;
+  lastMessage?: string;
+  lastMessageTimestamp?: Date;
+  lastMessageStatus?: 'sent' | 'delivered' | 'read';
+  lastMessageSenderEmail?: string;
+  unreadCount?: number;
 };
 
 export type Message = {

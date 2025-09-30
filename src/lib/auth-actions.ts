@@ -2,7 +2,7 @@
 
 import bcrypt from 'bcryptjs';
 import clientPromise from './mongodb';
-import type { User } from './types';
+import type { User, Message } from './types';
 
 export type AuthResponse = {
   success: boolean;
@@ -109,28 +109,80 @@ export async function getUsers(): Promise<User[]> {
     }
 }
 
+export async function getDashboardUsers(currentUserEmail: string): Promise<User[]> {
+    try {
+        const client = await clientPromise;
+        const db = client.db();
+        const usersCollection = db.collection('users');
+        const messagesCollection = db.collection<Message>('messages');
+
+        const otherUsers = await usersCollection.find({ email: { $ne: currentUserEmail } }, { projection: { password: 0, _id: 0 } }).toArray();
+
+        const usersWithDetails: User[] = await Promise.all(
+            otherUsers.map(async (user) => {
+                const lastMessage = await messagesCollection.findOne(
+                    { $or: [{ senderEmail: currentUserEmail, recipientEmail: user.email }, { senderEmail: user.email, recipientEmail: currentUserEmail }] },
+                    { sort: { timestamp: -1 } }
+                );
+
+                if (!lastMessage) return null; // Don't include users with no messages
+
+                const unreadCount = await messagesCollection.countDocuments({
+                    senderEmail: user.email,
+                    recipientEmail: currentUserEmail,
+                    status: { $ne: 'read' },
+                });
+                
+                return {
+                    name: user.name,
+                    email: user.email,
+                    isOnline: user.isOnline,
+                    lastSeen: user.lastSeen,
+                    lastMessage: lastMessage?.content,
+                    lastMessageTimestamp: lastMessage?.timestamp,
+                    lastMessageStatus: lastMessage?.status,
+                    lastMessageSenderEmail: lastMessage?.senderEmail,
+                    unreadCount: unreadCount,
+                };
+            })
+        );
+        
+        const validUsers = usersWithDetails.filter(u => u !== null) as User[];
+        
+        // Sort users: those with unread messages first, then by most recent message
+        validUsers.sort((a, b) => {
+            if ((a.unreadCount ?? 0) > 0 && (b.unreadCount ?? 0) === 0) return -1;
+            if ((b.unreadCount ?? 0) > 0 && (a.unreadCount ?? 0) === 0) return 1;
+            return (b.lastMessageTimestamp?.getTime() ?? 0) - (a.lastMessageTimestamp?.getTime() ?? 0);
+        });
+
+        return validUsers;
+    } catch (error) {
+        console.error('Error fetching dashboard users:', error);
+        return [];
+    }
+}
+
 export async function updateUserActivity(email: string): Promise<{success: boolean}> {
     try {
         const client = await clientPromise;
         const db = client.db();
         const usersCollection = db.collection('users');
 
-        const user = await usersCollection.findOne({ email }, { projection: { lastSeen: 1 } });
+        const user = await usersCollection.findOne({ email }, { projection: { isOnline: 1, lastSeen: 1 } });
         if (!user) return { success: false };
 
         const now = new Date();
         const lastSeen = new Date(user.lastSeen);
-        const diffInSeconds = (now.getTime() - lastSeen.getTime()) / 1000;
         
-        // Only update if last seen is more than 30 seconds ago
-        if (diffInSeconds > 30) {
-            await usersCollection.updateOne({ email }, { $set: { lastSeen: now, isOnline: true } });
-        } else if (!user.isOnline) {
-             await usersCollection.updateOne({ email }, { $set: { isOnline: true } });
+        // Only update if last seen is more than 30 seconds ago to reduce DB writes
+        if (now.getTime() - lastSeen.getTime() > 30000 || !user.isOnline) {
+             await usersCollection.updateOne({ email }, { $set: { isOnline: true, lastSeen: now } });
         }
 
         return { success: true };
     } catch (error) {
+        console.error("Error updating user activity:", error);
         return { success: false };
     }
 }

@@ -7,10 +7,19 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { LogOut, MessageCircle } from "lucide-react";
+import { LogOut, MessageCircle, Check, CheckCheck } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getUsers, updateUserActivity } from "@/lib/auth-actions";
+import { getDashboardUsers, updateUserActivity } from "@/lib/auth-actions";
 import type { User } from "@/lib/types";
+import { formatDistanceToNow, format } from "date-fns";
+import { Badge } from "@/components/ui/badge";
+
+const MessageStatus = ({ status }: { status: 'sent' | 'delivered' | 'read' }) => {
+    if (status === 'read') return <CheckCheck className="h-4 w-4 text-chart-2" />;
+    if (status === 'delivered') return <CheckCheck className="h-4 w-4 text-muted-foreground" />;
+    return <Check className="h-4 w-4 text-muted-foreground" />;
+};
+
 
 export default function DashboardPage() {
   const { user, loading, logout } = useAuth();
@@ -18,20 +27,20 @@ export default function DashboardPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [usersLoading, setUsersLoading] = useState(true);
 
+  const fetchUsers = useCallback(async () => {
+    if (user) {
+      await updateUserActivity(user.email);
+      const fetchedUsers = await getDashboardUsers(user.email);
+      setUsers(fetchedUsers);
+      if (usersLoading) setUsersLoading(false);
+    }
+  }, [user, usersLoading]);
+
   useEffect(() => {
     if (!loading && !user) {
       router.push("/login");
     }
   }, [user, loading, router]);
-  
-  const fetchUsers = useCallback(async () => {
-    if (user) {
-      await updateUserActivity(user.email);
-      const fetchedUsers = await getUsers();
-      setUsers(fetchedUsers.filter((u) => u.email !== user.email));
-      setUsersLoading(false);
-    }
-  }, [user]);
 
   useEffect(() => {
     fetchUsers(); // Initial fetch
@@ -71,6 +80,16 @@ export default function DashboardPage() {
   const openChat = (email: string) => {
     router.push(`/chat/${encodeURIComponent(email)}`);
   };
+  
+  const formatTimestamp = (timestamp?: Date) => {
+    if (!timestamp) return '';
+    const now = new Date();
+    const isToday = now.toDateString() === timestamp.toDateString();
+    if (isToday) {
+        return format(timestamp, 'p');
+    }
+    return format(timestamp, 'dd/MM/yy');
+  };
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
@@ -97,16 +116,17 @@ export default function DashboardPage() {
         <div className="mx-auto max-w-2xl">
           <Card className="shadow-lg">
             <CardHeader>
-              <CardTitle className="text-2xl">Available Users</CardTitle>
+              <CardTitle className="text-2xl">Chats</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-1">
               {usersLoading ? (
-                <div className="space-y-4">
+                <div className="space-y-4 p-4">
                   {[...Array(3)].map((_, i) => (
-                    <div key={i} className="flex items-center space-x-4 rounded-md border p-4">
+                    <div key={i} className="flex items-center space-x-4">
                       <Skeleton className="h-12 w-12 rounded-full" />
                       <div className="flex-1 space-y-2">
                         <Skeleton className="h-4 w-3/4" />
+                        <Skeleton className="h-4 w-1/2" />
                       </div>
                     </div>
                   ))}
@@ -115,23 +135,35 @@ export default function DashboardPage() {
                 users.map((u) => (
                   <div 
                     key={u.email} 
-                    className="flex items-center space-x-4 rounded-md border p-4 cursor-pointer hover:bg-muted"
+                    className="flex items-center space-x-4 rounded-md p-4 cursor-pointer hover:bg-muted"
                     onClick={() => openChat(u.email)}
                   >
                     <Avatar className="relative h-12 w-12">
                       <AvatarFallback>{u.name.charAt(0).toUpperCase()}</AvatarFallback>
                       {u.isOnline && <div className="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-green-500 border-2 border-background" />}
                     </Avatar>
-                    <div className="flex-1">
-                      <p className="text-sm font-medium leading-none">
-                        {u.name}
-                      </p>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex justify-between items-center">
+                        <p className="text-sm font-medium leading-none truncate">
+                          {u.name}
+                        </p>
+                        <p className="text-xs text-muted-foreground">{formatTimestamp(u.lastMessageTimestamp)}</p>
+                      </div>
+                      <div className="flex justify-between items-center mt-1">
+                        <div className="flex items-center gap-1 text-sm text-muted-foreground truncate">
+                           {u.lastMessageSenderEmail === user.email && u.lastMessageStatus && <MessageStatus status={u.lastMessageStatus} />}
+                           <p className="truncate">{u.lastMessage || 'No messages yet'}</p>
+                        </div>
+                        {u.unreadCount && u.unreadCount > 0 && (
+                            <Badge className="h-5 w-5 flex items-center justify-center p-0">{u.unreadCount}</Badge>
+                        )}
+                      </div>
                     </div>
                   </div>
                 ))
               )}
                { !usersLoading && users.length === 0 && (
-                <p className="text-center text-muted-foreground pt-4">No other users found.</p>
+                <p className="text-center text-muted-foreground pt-4">No conversations yet.</p>
                )}
             </CardContent>
           </Card>
