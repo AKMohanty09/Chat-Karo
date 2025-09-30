@@ -5,8 +5,7 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Check, CheckCheck, Reply, Ban } from 'lucide-react';
 import { useAuth } from '@/components/providers/auth-provider';
-import { AudioPlayer } from './audio-player';
-import { useState, useRef } from 'react';
+import { useRef } from 'react';
 
 type ChatBubbleProps = {
   message: Message;
@@ -40,9 +39,6 @@ export function ChatBubble({ message, isSender, recipientName, onReply, onDelete
 
   const repliedContentPreview = () => {
     if(!message.replyTo) return null;
-    if(message.replyTo.audioUrl) {
-      return <p className={cn("text-sm truncate", isSender ? "text-primary-foreground/80" : "text-muted-foreground")}>Audio message</p>
-    }
     return <p className={cn("text-sm truncate", isSender ? "text-primary-foreground/80" : "text-muted-foreground")}>{message.replyTo.content}</p>
   }
 
@@ -53,11 +49,6 @@ export function ChatBubble({ message, isSender, recipientName, onReply, onDelete
               <Ban className="h-4 w-4" />
               <p className="text-sm">This message was deleted</p>
           </div>
-      );
-    }
-    if (message.audioUrl) {
-      return (
-        <AudioPlayer src={message.audioUrl} isSender={isSender} />
       );
     }
     return <p className="text-sm break-words">{message.content}</p>;

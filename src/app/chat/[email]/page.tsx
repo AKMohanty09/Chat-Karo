@@ -7,7 +7,7 @@ import { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ArrowLeft, Send, Trash2, X, AlertTriangle, Mic, Ban } from "lucide-react";
+import { ArrowLeft, Send, Trash2, X, AlertTriangle, Ban } from "lucide-react";
 import { getMessages, sendMessage, clearChat, deleteMessageForEveryone, deleteMessageForMe } from "@/lib/chat-actions";
 import { getUserStatus } from "@/lib/auth-actions";
 import type { Message } from "@/lib/types";
@@ -22,11 +22,9 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import { useToast } from "@/hooks/use-toast";
 
 
 const ChatSkeleton = () => (
@@ -62,12 +60,6 @@ export default function ChatPage() {
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   
-  const [isRecording, setIsRecording] = useState(false);
-  const [mediaRecorder, setMediaRecorder] = useState<MediaRecorder | null>(null);
-  const [recordingTime, setRecordingTime] = useState(0);
-  const recordingIntervalRef = useRef<NodeJS.Timeout | null>(null);
-  const { toast } = useToast();
-
   const [messageToDelete, setMessageToDelete] = useState<Message | null>(null);
   const [isDeleteAlertOpen, setIsDeleteAlertOpen] = useState(false);
 
@@ -161,7 +153,6 @@ export default function ChatPage() {
       _id: replyingTo._id!,
       content: replyingTo.content,
       senderEmail: replyingTo.senderEmail,
-      audioUrl: replyingTo.audioUrl
     } : undefined;
 
     const response = await sendMessage(user.email, recipientEmail, newMessage.trim(), replyToData);
@@ -173,26 +164,6 @@ export default function ChatPage() {
     }
   };
   
-  const handleSendAudio = async (audioBlob: Blob) => {
-    const reader = new FileReader();
-    reader.readAsDataURL(audioBlob);
-    reader.onloadend = async () => {
-      const base64Audio = reader.result as string;
-      const replyToData = replyingTo ? {
-        _id: replyingTo._id!,
-        content: replyingTo.content,
-        senderEmail: replyingTo.senderEmail,
-        audioUrl: replyingTo.audioUrl
-      } : undefined;
-
-      const response = await sendMessage(user!.email, recipientEmail, "", replyToData, base64Audio);
-      if (response.success && response.message) {
-        setMessages(prev => [...prev, response.message!]);
-        setReplyingTo(null);
-      }
-    };
-  };
-
   const handleClearChat = async () => {
     if(user) {
         const response = await clearChat(user.email, recipientEmail);
@@ -217,7 +188,7 @@ export default function ChatPage() {
         setMessages(prev =>
           prev.map(msg =>
             msg._id === messageToDelete._id
-              ? { ...msg, content: "This message was deleted", deletedForEveryone: true, audioUrl: undefined, replyTo: undefined }
+              ? { ...msg, content: "This message was deleted", deletedForEveryone: true, replyTo: undefined }
               : msg
           )
         );
@@ -242,63 +213,8 @@ export default function ChatPage() {
     setNewMessage(e.target.value);
   }
   
-  const startRecording = async () => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const recorder = new MediaRecorder(stream);
-      setMediaRecorder(recorder);
-      recorder.start();
-      
-      recorder.ondataavailable = (e) => {
-        handleSendAudio(e.data);
-        stream.getTracks().forEach(track => track.stop());
-      };
-
-      setIsRecording(true);
-      recordingIntervalRef.current = setInterval(() => {
-        setRecordingTime(prev => prev + 1);
-      }, 1000);
-
-    } catch (error) {
-      console.error("Error accessing microphone:", error);
-      toast({
-        variant: "destructive",
-        title: "Microphone Access Denied",
-        description: "Please enable microphone permissions in your browser settings.",
-      });
-    }
-  };
-
-  const stopRecording = () => {
-    if (mediaRecorder) {
-      mediaRecorder.stop();
-      setIsRecording(false);
-      if(recordingIntervalRef.current) clearInterval(recordingIntervalRef.current);
-      setRecordingTime(0);
-    }
-  };
-  
-  const cancelRecording = () => {
-    if (mediaRecorder) {
-        mediaRecorder.stream.getTracks().forEach(track => track.stop());
-        setMediaRecorder(null);
-        setIsRecording(false);
-        if(recordingIntervalRef.current) clearInterval(recordingIntervalRef.current);
-        setRecordingTime(0);
-    }
-  }
-  
-  const formatRecordingTime = (time: number) => {
-    const minutes = Math.floor(time / 60);
-    const seconds = time % 60;
-    return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-  }
-
   const repliedContentPreview = () => {
     if(!replyingTo) return null;
-    if(replyingTo.audioUrl) {
-      return <p className="text-muted-foreground truncate">Audio message</p>
-    }
     return <p className="text-muted-foreground truncate">{replyingTo.content}</p>
   }
 
@@ -363,7 +279,7 @@ export default function ChatPage() {
       </main>
 
       <footer className="border-t bg-card p-4 md:p-6 sticky bottom-0">
-         {replyingTo && !isRecording && (
+         {replyingTo && (
             <div className="bg-muted p-2 rounded-t-md flex justify-between items-center text-sm">
                 <div className="border-l-2 border-primary pl-2">
                     <p className="font-bold">Replying to {replyingTo.senderEmail === user.email ? 'yourself' : recipientName}</p>
@@ -374,41 +290,21 @@ export default function ChatPage() {
                 </Button>
             </div>
          )}
-         {isRecording ? (
-            <div className="flex items-center gap-2">
-                <Button variant="ghost" size="icon" onClick={cancelRecording}>
-                    <Trash2 className="h-5 w-5 text-destructive" />
-                </Button>
-                <div className="flex-1 bg-muted rounded-full h-10 flex items-center px-4">
-                    <div className="w-2 h-2 rounded-full bg-destructive animate-pulse mr-2" />
-                    <p className="text-sm font-mono">{formatRecordingTime(recordingTime)}</p>
-                </div>
-                <Button size="icon" onClick={stopRecording}>
+        <form onSubmit={handleSendMessage} className="flex items-center gap-2">
+            <Input
+            ref={inputRef}
+            placeholder="Type a message..."
+            className={cn("flex-1", replyingTo ? "rounded-t-none" : "")}
+            value={newMessage}
+            onChange={handleTyping}
+            />
+            {newMessage.trim() && (
+                <Button type="submit">
                     <Send className="h-5 w-5" />
+                    <span className="sr-only">Send</span>
                 </Button>
-            </div>
-         ) : (
-            <form onSubmit={handleSendMessage} className="flex items-center gap-2">
-                <Input
-                ref={inputRef}
-                placeholder="Type a message..."
-                className={cn("flex-1", replyingTo ? "rounded-t-none" : "")}
-                value={newMessage}
-                onChange={handleTyping}
-                />
-                {newMessage.trim() ? (
-                    <Button type="submit">
-                        <Send className="h-5 w-5" />
-                        <span className="sr-only">Send</span>
-                    </Button>
-                ) : (
-                    <Button type="button" onClick={startRecording}>
-                        <Mic className="h-5 w-5" />
-                        <span className="sr-only">Record Audio</span>
-                    </Button>
-                )}
-            </form>
-         )}
+            )}
+        </form>
       </footer>
       <AlertDialog open={isClearAlertOpen} onOpenChange={setIsClearAlertOpen}>
         <AlertDialogContent>

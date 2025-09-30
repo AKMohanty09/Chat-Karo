@@ -138,7 +138,7 @@ export async function getDashboardUsers(currentUserEmail: string): Promise<User[
                     email: user.email,
                     isOnline: user.isOnline,
                     lastSeen: user.lastSeen,
-                    lastMessage: lastMessage?.content || (lastMessage?.audioUrl ? 'Audio message' : ''),
+                    lastMessage: lastMessage?.content || '',
                     lastMessageTimestamp: lastMessage?.timestamp,
                     lastMessageStatus: lastMessage?.status,
                     lastMessageSenderEmail: lastMessage?.senderEmail,

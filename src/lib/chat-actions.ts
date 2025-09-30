@@ -8,8 +8,7 @@ export async function sendMessage(
   senderEmail: string,
   recipientEmail: string,
   content: string,
-  replyTo?: Message['replyTo'],
-  audioUrl?: string
+  replyTo?: Message['replyTo']
 ): Promise<{ success: boolean; message?: Message }> {
   try {
     const client = await clientPromise;
@@ -23,7 +22,6 @@ export async function sendMessage(
       timestamp: new Date(),
       status: 'sent',
       ...(replyTo && { replyTo }),
-      ...(audioUrl && { audioUrl, content: '' }),
       deletedFor: [],
     };
 
@@ -126,7 +124,6 @@ export async function deleteMessageForEveryone(messageId: string): Promise<{ suc
       { $set: { 
           content: "This message was deleted",
           deletedForEveryone: true, 
-          audioUrl: '',
           replyTo: undefined
       }}
     );

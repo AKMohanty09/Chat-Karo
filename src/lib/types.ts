@@ -15,14 +15,12 @@ export type Message = {
   senderEmail: string;
   recipientEmail: string;
   content: string;
-  audioUrl?: string;
   timestamp: Date;
   status: 'sent' | 'delivered' | 'read';
   replyTo?: {
     _id: string;
     content: string;
     senderEmail: string;
-    audioUrl?: string;
   };
   deletedForEveryone?: boolean;
   deletedFor?: string[];
