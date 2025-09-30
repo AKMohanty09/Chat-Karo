@@ -8,7 +8,8 @@ export async function sendMessage(
   senderEmail: string,
   recipientEmail: string,
   content: string,
-  replyTo?: Message['replyTo']
+  replyTo?: Message['replyTo'],
+  audioUrl?: string
 ): Promise<{ success: boolean; message?: Message }> {
   try {
     const client = await clientPromise;
@@ -21,7 +22,8 @@ export async function sendMessage(
       content,
       timestamp: new Date(),
       status: 'sent',
-      ...(replyTo && { replyTo })
+      ...(replyTo && { replyTo }),
+      ...(audioUrl && { audioUrl, content: '' }),
     };
 
     const result = await messagesCollection.insertOne(message);

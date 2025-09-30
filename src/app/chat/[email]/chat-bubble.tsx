@@ -23,6 +23,23 @@ export function ChatBubble({ message, isSender, onReply }: ChatBubbleProps) {
 
   const repliedToYou = message.replyTo?.senderEmail === user?.email;
 
+  const renderMessageContent = () => {
+    if (message.audioUrl) {
+      return (
+        <audio controls src={message.audioUrl} className="w-full" />
+      );
+    }
+    return <p className="text-sm break-words">{message.content}</p>;
+  }
+
+  const repliedContentPreview = () => {
+    if(!message.replyTo) return null;
+    if(message.replyTo.content) {
+      return <p className={cn("text-sm truncate", isSender ? "text-primary-foreground/80" : "text-muted-foreground")}>{message.replyTo.content}</p>
+    }
+    return <p className={cn("text-sm truncate", isSender ? "text-primary-foreground/80" : "text-muted-foreground")}>Audio message</p>
+  }
+
   return (
     <div className={cn("group flex items-end gap-2", isSender ? "justify-end" : "justify-start")}>
         <div className={cn("opacity-0 group-hover:opacity-100 transition-opacity", isSender ? "order-1" : "order-2")}>
@@ -43,10 +60,10 @@ export function ChatBubble({ message, isSender, onReply }: ChatBubbleProps) {
                 <p className="font-bold text-sm">
                     {message.replyTo.senderEmail === user?.email ? "You" : message.replyTo.senderEmail.split('@')[0]}
                 </p>
-                <p className={cn("text-sm truncate", isSender ? "text-primary-foreground/80" : "text-muted-foreground")}>{message.replyTo.content}</p>
+                {repliedContentPreview()}
             </div>
         )}
-        <p className="text-sm break-words">{message.content}</p>
+        {renderMessageContent()}
         <div className={cn("mt-1 flex items-center gap-2", isSender ? "justify-end" : "justify-start")}>
             <p className={cn("text-xs", isSender ? "text-primary-foreground/70" : "text-muted-foreground")}>
                 {format(new Date(message.timestamp), 'h:mm a')}

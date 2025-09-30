@@ -15,6 +15,7 @@ export type Message = {
   senderEmail: string;
   recipientEmail: string;
   content: string;
+  audioUrl?: string;
   timestamp: Date;
   status: 'sent' | 'delivered' | 'read';
   replyTo?: {
