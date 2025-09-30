@@ -25,7 +25,7 @@ export async function sendMessage(
     const result = await messagesCollection.insertOne(message);
 
     if (result.insertedId) {
-      return { success: true, message: { ...message, _id: result.insertedId.toString() } as Message };
+      return { success: true, message: { ...message, _id: result.insertedId.toString(), status: 'read' } as Message };
     } else {
       return { success: false };
     }
@@ -43,6 +43,18 @@ export async function getMessages(
     const client = await clientPromise;
     const db = client.db();
     const messagesCollection = db.collection('messages');
+    
+    // Mark messages as read when they are fetched by the recipient
+    await messagesCollection.updateMany(
+        { recipientEmail: user1Email, senderEmail: user2Email, status: { $in: ['sent', 'delivered'] } },
+        { $set: { status: 'read' } }
+    );
+    // Mark messages as delivered
+    await messagesCollection.updateMany(
+        { recipientEmail: user1Email, senderEmail: user2Email, status: 'sent' },
+        { $set: { status: 'delivered' } }
+    );
+
 
     const messages = await messagesCollection
       .find({
