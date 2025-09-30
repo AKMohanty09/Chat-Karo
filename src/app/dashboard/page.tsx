@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/providers/auth-provider";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { LogOut, MessageCircle, User as UserIcon } from "lucide-react";
+import { LogOut, MessageCircle } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getUsers } from "@/lib/auth-actions";
 import type { User } from "@/lib/types";
@@ -23,15 +23,20 @@ export default function DashboardPage() {
       router.push("/login");
     }
   }, [user, loading, router]);
-
-  useEffect(() => {
+  
+  const fetchUsers = useCallback(async () => {
     if (user) {
-      getUsers().then((fetchedUsers) => {
-        setUsers(fetchedUsers.filter(u => u.email !== user.email));
-        setUsersLoading(false);
-      });
+      const fetchedUsers = await getUsers();
+      setUsers(fetchedUsers.filter((u) => u.email !== user.email));
+      setUsersLoading(false);
     }
   }, [user]);
+
+  useEffect(() => {
+    fetchUsers(); // Initial fetch
+    const interval = setInterval(fetchUsers, 5000); // Fetch every 5 seconds
+    return () => clearInterval(interval); // Cleanup on component unmount
+  }, [fetchUsers]);
 
   if (loading || !user) {
     return (
