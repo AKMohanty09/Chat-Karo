@@ -1,10 +1,11 @@
+
 "use client";
 
 import { useAuth } from "@/components/providers/auth-provider";
 import { useRouter, useParams } from "next/navigation";
 import { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ArrowLeft, Send, Trash2, X, AlertTriangle, Mic, Ban } from "lucide-react";
 import { getMessages, sendMessage, clearChat, deleteMessageForEveryone, deleteMessageForMe } from "@/lib/chat-actions";
