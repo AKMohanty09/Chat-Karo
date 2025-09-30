@@ -1,3 +1,4 @@
+
 'use server';
 
 import clientPromise from './mongodb';
@@ -99,12 +100,17 @@ export async function clearChat(
       const db = client.db();
       const messagesCollection = db.collection('messages');
   
-      await messagesCollection.deleteMany({
-        $or: [
-          { senderEmail: user1Email, recipientEmail: user2Email },
-          { senderEmail: user2Email, recipientEmail: user1Email },
-        ],
-      });
+      // This is a soft delete for the current user. We add them to the deletedFor array for all messages in the chat.
+      // A hard delete would be: await messagesCollection.deleteMany(...)
+      await messagesCollection.updateMany(
+        { 
+            $or: [
+                { senderEmail: user1Email, recipientEmail: user2Email },
+                { senderEmail: user2Email, recipientEmail: user1Email },
+            ],
+        },
+        { $addToSet: { deletedFor: user1Email } }
+      );
   
       return { success: true };
     } catch (error) {
@@ -124,8 +130,9 @@ export async function deleteMessageForEveryone(messageId: string): Promise<{ suc
       { $set: { 
           content: "This message was deleted",
           deletedForEveryone: true, 
-          replyTo: undefined
-      }}
+        },
+        $unset: { replyTo: "" }
+      }
     );
     
     return { success: result.modifiedCount > 0 };
@@ -152,3 +159,5 @@ export async function deleteMessageForMe(messageId: string, userEmail: string): 
     return { success: false };
   }
 }
+
+    

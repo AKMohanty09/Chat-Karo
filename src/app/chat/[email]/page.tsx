@@ -7,7 +7,7 @@ import { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ArrowLeft, Send, Trash2, X, AlertTriangle, Ban } from "lucide-react";
+import { ArrowLeft, Send, Trash2, X, AlertTriangle } from "lucide-react";
 import { getMessages, sendMessage, clearChat, deleteMessageForEveryone, deleteMessageForMe } from "@/lib/chat-actions";
 import { getUserStatus } from "@/lib/auth-actions";
 import type { Message } from "@/lib/types";
@@ -298,12 +298,10 @@ export default function ChatPage() {
             value={newMessage}
             onChange={handleTyping}
             />
-            {newMessage.trim() && (
-                <Button type="submit">
-                    <Send className="h-5 w-5" />
-                    <span className="sr-only">Send</span>
-                </Button>
-            )}
+            <Button type="submit">
+                <Send className="h-5 w-5" />
+                <span className="sr-only">Send</span>
+            </Button>
         </form>
       </footer>
       <AlertDialog open={isClearAlertOpen} onOpenChange={setIsClearAlertOpen}>
@@ -328,7 +326,7 @@ export default function ChatPage() {
             <AlertDialogTitle>Delete message?</AlertDialogTitle>
             {messageToDelete?.senderEmail === user?.email ? (
                 <AlertDialogDescription>
-                    This will permanently delete this message.
+                    Deleting for everyone is a permanent action.
                 </AlertDialogDescription>
             ) : (
                  <AlertDialogDescription>
@@ -358,3 +356,5 @@ export default function ChatPage() {
     </div>
   );
 }
+
+    
