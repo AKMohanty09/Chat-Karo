@@ -3,48 +3,32 @@
 import type { Message } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { Check, CheckCheck, Reply, Trash2, Ban } from 'lucide-react';
+import { Check, CheckCheck, Reply, Ban } from 'lucide-react';
 import { useAuth } from '@/components/providers/auth-provider';
 import { AudioPlayer } from './audio-player';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { useState, useRef } from 'react';
 
 type ChatBubbleProps = {
   message: Message;
   isSender: boolean;
   onReply: (message: Message) => void;
-  onDelete: (message: Message, type: 'me' | 'everyone') => void;
+  onDelete: (message: Message) => void;
 };
 
 export function ChatBubble({ message, isSender, onReply, onDelete }: ChatBubbleProps) {
   const { user } = useAuth();
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-
+  
   // Long press handling
   const longPressTimer = useRef<NodeJS.Timeout>();
-  const handleMouseDown = () => {
+
+  const handleInteractionStart = () => {
     longPressTimer.current = setTimeout(() => {
-        setIsMenuOpen(true);
-    }, 500); // 500ms for a long press
+        onDelete(message);
+    }, 4000); // 4000ms for a long press
   };
 
-  const handleMouseUp = () => {
+  const handleInteractionEnd = () => {
     if(longPressTimer.current) clearTimeout(longPressTimer.current);
-  };
-  
-  const handleTouchStart = () => {
-    longPressTimer.current = setTimeout(() => {
-      setIsMenuOpen(true);
-    }, 500);
-  };
-
-  const handleTouchEnd = () => {
-    if (longPressTimer.current) clearTimeout(longPressTimer.current);
   };
 
   const messageStatus = () => {
@@ -85,44 +69,34 @@ export function ChatBubble({ message, isSender, onReply, onDelete }: ChatBubbleP
                 <Reply className="h-4 w-4" />
             </button>
         </div>
-        <DropdownMenu open={isMenuOpen} onOpenChange={setIsMenuOpen}>
-            <DropdownMenuTrigger asChild>
-                <div
-                    onMouseDown={handleMouseDown}
-                    onMouseUp={handleMouseUp}
-                    onTouchStart={handleTouchStart}
-                    onTouchEnd={handleTouchEnd}
-                    className={cn(
-                    "max-w-xs rounded-lg p-2 md:max-w-md",
-                    isSender
-                        ? "bg-primary text-primary-foreground order-2"
-                        : "bg-muted order-1"
-                    )}
-                >
-                {message.replyTo && (
-                    <div className={cn("border-l-2 pl-2 mb-1", isSender ? "border-primary-foreground/50" : "border-primary")}>
-                        <p className="font-bold text-sm">
-                            {message.replyTo.senderEmail === user?.email ? "You" : message.replyTo.senderEmail.split('@')[0]}
-                        </p>
-                        {repliedContentPreview()}
-                    </div>
-                )}
-                {renderMessageContent()}
-                <div className={cn("mt-1 flex items-center gap-2", isSender ? "justify-end" : "justify-start")}>
-                    <p className={cn("text-xs", isSender ? "text-primary-foreground/70" : "text-muted-foreground")}>
-                        {format(new Date(message.timestamp), 'h:mm a')}
-                    </p>
-                    {isSender && !message.deletedForEveryone && messageStatus()}
-                </div>
-              </div>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-                <DropdownMenuItem onClick={() => onDelete(message, 'me')}>
-                    <Trash2 className="mr-2 h-4 w-4" />
-                    <span>Delete</span>
-                </DropdownMenuItem>
-            </DropdownMenuContent>
-        </DropdownMenu>
+        <div
+            onMouseDown={handleInteractionStart}
+            onMouseUp={handleInteractionEnd}
+            onTouchStart={handleInteractionStart}
+            onTouchEnd={handleInteractionEnd}
+            className={cn(
+            "max-w-xs rounded-lg p-2 md:max-w-md order-1",
+            isSender
+                ? "bg-primary text-primary-foreground order-2"
+                : "bg-muted order-1"
+            )}
+        >
+        {message.replyTo && (
+            <div className={cn("border-l-2 pl-2 mb-1", isSender ? "border-primary-foreground/50" : "border-primary")}>
+                <p className="font-bold text-sm">
+                    {message.replyTo.senderEmail === user?.email ? "You" : message.replyTo.senderEmail.split('@')[0]}
+                </p>
+                {repliedContentPreview()}
+            </div>
+        )}
+        {renderMessageContent()}
+        <div className={cn("mt-1 flex items-center gap-2", isSender ? "justify-end" : "justify-start")}>
+            <p className={cn("text-xs", isSender ? "text-primary-foreground/70" : "text-muted-foreground")}>
+                {format(new Date(message.timestamp), 'h:mm a')}
+            </p>
+            {isSender && !message.deletedForEveryone && messageStatus()}
+        </div>
+        </div>
     </div>
   );
 }
