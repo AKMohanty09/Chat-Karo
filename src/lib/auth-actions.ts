@@ -71,8 +71,8 @@ export async function loginUser(email: string, password: string):Promise<AuthRes
         return { success: true, message: 'Login successful!', user };
 
     } catch (error) {
-        console.error('Login error:', error);
-        return { success: false, message: 'An internal server error occurred.' };
+        console.error('[Login Error] Failed to execute loginUser:', error);
+        return { success: false, message: 'An internal server error occurred. Please check the server logs.' };
     }
 }
 
