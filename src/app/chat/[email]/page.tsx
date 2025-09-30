@@ -71,6 +71,7 @@ export default function ChatPage() {
       setMessages(fetchedMessages);
 
       if (status) {
+        setRecipientName(status.name || "");
         setRecipientStatus({
             isOnline: status.isOnline,
             lastSeen: status.lastSeen ? new Date(status.lastSeen) : undefined
@@ -88,12 +89,12 @@ export default function ChatPage() {
   }, [user, loading, router]);
   
   useEffect(() => {
-    if(recipientEmail) {
+    if(recipientEmail && !recipientName) {
         const namePart = recipientEmail.split('@')[0];
         const capitalizedName = namePart.charAt(0).toUpperCase() + namePart.slice(1);
         setRecipientName(capitalizedName);
     }
-  }, [recipientEmail]);
+  }, [recipientEmail, recipientName]);
 
   useEffect(() => {
     fetchChatData();

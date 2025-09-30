@@ -187,13 +187,13 @@ export async function updateUserActivity(email: string): Promise<{success: boole
     }
 }
 
-export async function getUserStatus(email: string): Promise<{isOnline?: boolean; lastSeen?: Date} | null> {
+export async function getUserStatus(email: string): Promise<{name: string, isOnline?: boolean; lastSeen?: Date} | null> {
     try {
         const client = await clientPromise;
         const db = client.db();
-        const user = await db.collection('users').findOne({ email }, { projection: { isOnline: 1, lastSeen: 1, _id: 0 } });
+        const user = await db.collection('users').findOne({ email }, { projection: { name: 1, isOnline: 1, lastSeen: 1, _id: 0 } });
         if (user) {
-            return { isOnline: user.isOnline, lastSeen: user.lastSeen };
+            return { name: user.name, isOnline: user.isOnline, lastSeen: user.lastSeen };
         }
         return null;
     } catch (error) {
