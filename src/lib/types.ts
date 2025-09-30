@@ -23,7 +23,7 @@ export type Message = {
     content: string;
     senderEmail: string;
     audioUrl?: string;
-  }
+  };
+  deletedForEveryone?: boolean;
+  deletedFor?: string[];
 };
-
-    

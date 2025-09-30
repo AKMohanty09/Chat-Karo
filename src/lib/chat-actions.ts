@@ -24,6 +24,7 @@ export async function sendMessage(
       status: 'sent',
       ...(replyTo && { replyTo }),
       ...(audioUrl && { audioUrl, content: '' }),
+      deletedFor: [],
     };
 
     const result = await messagesCollection.insertOne(message);
@@ -71,6 +72,7 @@ export async function getMessages(
           { senderEmail: user1Email, recipientEmail: user2Email },
           { senderEmail: user2Email, recipientEmail: user1Email },
         ],
+        deletedFor: { $ne: user1Email }
       })
       .sort({ timestamp: 1 })
       .toArray();
@@ -113,4 +115,43 @@ export async function clearChat(
     }
 }
 
+export async function deleteMessageForEveryone(messageId: string): Promise<{ success: boolean }> {
+  try {
+    const client = await clientPromise;
+    const db = client.db();
+    const messagesCollection = db.collection('messages');
     
+    const result = await messagesCollection.updateOne(
+      { _id: new ObjectId(messageId) },
+      { $set: { 
+          content: "This message was deleted",
+          deletedForEveryone: true, 
+          audioUrl: '',
+          replyTo: undefined
+      }}
+    );
+    
+    return { success: result.modifiedCount > 0 };
+  } catch (error) {
+    console.error('Error deleting message for everyone:', error);
+    return { success: false };
+  }
+}
+
+export async function deleteMessageForMe(messageId: string, userEmail: string): Promise<{ success: boolean }> {
+  try {
+    const client = await clientPromise;
+    const db = client.db();
+    const messagesCollection = db.collection('messages');
+
+    const result = await messagesCollection.updateOne(
+      { _id: new ObjectId(messageId) },
+      { $addToSet: { deletedFor: userEmail } }
+    );
+    
+    return { success: result.modifiedCount > 0 };
+  } catch (error) {
+    console.error('Error deleting message for me:', error);
+    return { success: false };
+  }
+}

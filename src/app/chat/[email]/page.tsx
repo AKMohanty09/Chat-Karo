@@ -6,8 +6,8 @@ import { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ArrowLeft, Send, Trash2, X, AlertTriangle, Mic, StopCircle } from "lucide-react";
-import { getMessages, sendMessage, clearChat } from "@/lib/chat-actions";
+import { ArrowLeft, Send, Trash2, X, AlertTriangle, Mic, Ban } from "lucide-react";
+import { getMessages, sendMessage, clearChat, deleteMessageForEveryone, deleteMessageForMe } from "@/lib/chat-actions";
 import { getUserStatus } from "@/lib/auth-actions";
 import type { Message } from "@/lib/types";
 import { ChatBubble } from "./chat-bubble";
@@ -21,6 +21,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -65,6 +66,9 @@ export default function ChatPage() {
   const [recordingTime, setRecordingTime] = useState(0);
   const recordingIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const { toast } = useToast();
+
+  const [messageToDelete, setMessageToDelete] = useState<Message | null>(null);
+  const [isDeleteAlertOpen, setIsDeleteAlertOpen] = useState(false);
 
 
   const scrollToBottom = () => {
@@ -198,6 +202,36 @@ export default function ChatPage() {
     }
   };
 
+  const handleDeleteMessage = (message: Message) => {
+    setMessageToDelete(message);
+    setIsDeleteAlertOpen(true);
+  };
+  
+  const confirmDelete = async (type: 'me' | 'everyone') => {
+    if (!messageToDelete || !user) return;
+
+    if (type === 'everyone') {
+      const response = await deleteMessageForEveryone(messageToDelete._id!);
+      if (response.success) {
+        setMessages(prev =>
+          prev.map(msg =>
+            msg._id === messageToDelete._id
+              ? { ...msg, content: "This message was deleted", deletedForEveryone: true, audioUrl: undefined, replyTo: undefined }
+              : msg
+          )
+        );
+      }
+    } else {
+      const response = await deleteMessageForMe(messageToDelete._id!, user.email);
+      if (response.success) {
+        setMessages(prev => prev.filter(msg => msg._id !== messageToDelete._id));
+      }
+    }
+    setIsDeleteAlertOpen(false);
+    setMessageToDelete(null);
+  };
+
+
   const handleStartReply = (message: Message) => {
     setReplyingTo(message);
     inputRef.current?.focus();
@@ -318,6 +352,7 @@ export default function ChatPage() {
                     message={msg} 
                     isSender={msg.senderEmail === user.email}
                     onReply={handleStartReply}
+                    onDelete={() => handleDeleteMessage(msg)}
                 />
             ))}
             <div ref={messagesEndRef} />
@@ -388,8 +423,40 @@ export default function ChatPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <AlertDialog open={isDeleteAlertOpen} onOpenChange={setIsDeleteAlertOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete message?</AlertDialogTitle>
+            {messageToDelete?.senderEmail === user?.email ? (
+                <AlertDialogDescription>
+                    This will permanently delete this message.
+                </AlertDialogDescription>
+            ) : (
+                 <AlertDialogDescription>
+                    This will permanently delete this message from your view.
+                </AlertDialogDescription>
+            )}
+           
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setMessageToDelete(null)}>Cancel</AlertDialogCancel>
+             <div className="flex flex-col sm:flex-row gap-2">
+                <AlertDialogAction onClick={() => confirmDelete('me')}>
+                  Delete for me
+                </AlertDialogAction>
+                {messageToDelete?.senderEmail === user?.email && (
+                  <AlertDialogAction
+                    onClick={() => confirmDelete('everyone')}
+                    className={cn(buttonVariants({ variant: "destructive" }))}
+                  >
+                    Delete for everyone
+                  </AlertDialogAction>
+                )}
+            </div>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
-
-    
