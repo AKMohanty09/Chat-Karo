@@ -12,6 +12,7 @@ interface AuthContextType {
   login: (email: string, pass: string) => Promise<void>;
   register: (name: string, email: string, pass: string) => Promise<void>;
   logout: () => void;
+  emergencyLogout: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -90,8 +91,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     router.push('/login');
   }, [user, router]);
 
+  const emergencyLogout = useCallback(async () => {
+    if (user) {
+        await logoutUser(user.email);
+    }
+    sessionStorage.removeItem('chatkaro-user');
+    setUser(null);
+    window.location.href = 'https://www.google.com';
+  }, [user]);
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout, emergencyLogout }}>
       {children}
     </AuthContext.Provider>
   );

@@ -6,7 +6,7 @@ import { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ArrowLeft, Send, Trash2, X } from "lucide-react";
+import { ArrowLeft, Send, Trash2, X, AlertTriangle } from "lucide-react";
 import { getMessages, sendMessage, clearChat } from "@/lib/chat-actions";
 import { getUserStatus } from "@/lib/auth-actions";
 import type { Message } from "@/lib/types";
@@ -45,7 +45,7 @@ const ChatSkeleton = () => (
 
 
 export default function ChatPage() {
-  const { user, loading } = useAuth();
+  const { user, loading, emergencyLogout } = useAuth();
   const router = useRouter();
   const params = useParams();
   const recipientEmail = useMemo(() => decodeURIComponent(params.email as string), [params.email]);
@@ -208,10 +208,16 @@ export default function ChatPage() {
              </div>
           </div>
         </div>
-        <Button variant="ghost" size="icon" onClick={() => setIsClearAlertOpen(true)}>
-            <Trash2 className="h-5 w-5" />
-            <span className="sr-only">Clear Chat</span>
-        </Button>
+        <div className="flex items-center gap-2">
+            <Button variant="destructive" size="icon" onClick={emergencyLogout}>
+                <AlertTriangle className="h-5 w-5" />
+                <span className="sr-only">Emergency Logout</span>
+            </Button>
+            <Button variant="ghost" size="icon" onClick={() => setIsClearAlertOpen(true)}>
+                <Trash2 className="h-5 w-5" />
+                <span className="sr-only">Clear Chat</span>
+            </Button>
+        </div>
       </header>
 
       <main className="flex-1 overflow-y-auto p-4 md:p-6">
