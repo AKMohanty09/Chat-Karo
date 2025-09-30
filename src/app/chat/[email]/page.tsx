@@ -7,7 +7,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ArrowLeft, Send, Trash2 } from "lucide-react";
-import { getMessages, sendMessage, clearChat, setTypingStatus, getTypingStatus } from "@/lib/chat-actions";
+import { getMessages, sendMessage, clearChat } from "@/lib/chat-actions";
 import { getUserStatus } from "@/lib/auth-actions";
 import type { Message } from "@/lib/types";
 import { ChatBubble } from "./chat-bubble";
@@ -54,8 +54,6 @@ export default function ChatPage() {
   const [newMessage, setNewMessage] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const [isClearAlertOpen, setIsClearAlertOpen] = useState(false);
-  const [isRecipientTyping, setIsRecipientTyping] = useState(false);
-  const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [initialLoading, setInitialLoading] = useState(true);
 
 
@@ -65,10 +63,9 @@ export default function ChatPage() {
 
   const fetchChatData = useCallback(async () => {
     if (user) {
-      const [fetchedMessages, status, typingStatus] = await Promise.all([
+      const [fetchedMessages, status] = await Promise.all([
         getMessages(user.email, recipientEmail),
         getUserStatus(recipientEmail),
-        getTypingStatus(user.email, recipientEmail)
       ]);
 
       setMessages(fetchedMessages);
@@ -79,7 +76,6 @@ export default function ChatPage() {
             lastSeen: status.lastSeen ? new Date(status.lastSeen) : undefined
         });
       }
-      setIsRecipientTyping(typingStatus.isTyping);
       if(initialLoading) setInitialLoading(false);
     }
   }, [user, recipientEmail, initialLoading]);
@@ -149,8 +145,6 @@ export default function ChatPage() {
     if (response.success && response.message) {
       setMessages(prev => [...prev, response.message!]);
       setNewMessage("");
-      if(typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
-      await setTypingStatus(user.email, recipientEmail, false);
     }
   };
 
@@ -165,31 +159,12 @@ export default function ChatPage() {
   };
   
   const handleTyping = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    setNewMessage(value);
-
-    if(!user) return;
-
-    if (typingTimeoutRef.current) {
-        clearTimeout(typingTimeoutRef.current);
-    }
-
-    if (value.trim() !== '') {
-        setTypingStatus(user.email, recipientEmail, true);
-        typingTimeoutRef.current = setTimeout(() => {
-            setTypingStatus(user.email, recipientEmail, false);
-        }, 3000);
-    } else {
-        setTypingStatus(user.email, recipientEmail, false);
-    }
+    setNewMessage(e.target.value);
   }
 
   const recipientInitial = recipientName ? recipientName.charAt(0).toUpperCase() : "?";
 
   const renderStatus = () => {
-    if (isRecipientTyping) {
-        return <p className="text-xs text-chart-2">typing...</p>;
-    }
     if (recipientStatus?.isOnline) {
       return <p className="text-xs text-chart-2">Online</p>;
     }
