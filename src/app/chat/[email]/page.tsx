@@ -155,7 +155,8 @@ export default function ChatPage() {
     const replyToData = replyingTo ? {
       _id: replyingTo._id!,
       content: replyingTo.content,
-      senderEmail: replyingTo.senderEmail
+      senderEmail: replyingTo.senderEmail,
+      audioUrl: replyingTo.audioUrl
     } : undefined;
 
     const response = await sendMessage(user.email, recipientEmail, newMessage.trim(), replyToData);
@@ -175,7 +176,8 @@ export default function ChatPage() {
       const replyToData = replyingTo ? {
         _id: replyingTo._id!,
         content: replyingTo.content,
-        senderEmail: replyingTo.senderEmail
+        senderEmail: replyingTo.senderEmail,
+        audioUrl: replyingTo.audioUrl
       } : undefined;
 
       const response = await sendMessage(user!.email, recipientEmail, "", replyToData, base64Audio);
@@ -257,6 +259,14 @@ export default function ChatPage() {
     return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
   }
 
+  const repliedContentPreview = () => {
+    if(!replyingTo) return null;
+    if(replyingTo.audioUrl) {
+      return <p className="text-muted-foreground truncate">Audio message</p>
+    }
+    return <p className="text-muted-foreground truncate">{replyingTo.content}</p>
+  }
+
 
   const recipientInitial = recipientName ? recipientName.charAt(0).toUpperCase() : "?";
 
@@ -320,7 +330,7 @@ export default function ChatPage() {
             <div className="bg-muted p-2 rounded-t-md flex justify-between items-center text-sm">
                 <div className="border-l-2 border-primary pl-2">
                     <p className="font-bold">Replying to {replyingTo.senderEmail === user.email ? 'yourself' : recipientName}</p>
-                    <p className="text-muted-foreground truncate">{replyingTo.content}</p>
+                    {repliedContentPreview()}
                 </div>
                 <Button variant="ghost" size="icon" onClick={() => setReplyingTo(null)}>
                     <X className="h-4 w-4" />
@@ -381,3 +391,5 @@ export default function ChatPage() {
     </div>
   );
 }
+
+    

@@ -22,5 +22,8 @@ export type Message = {
     _id: string;
     content: string;
     senderEmail: string;
+    audioUrl?: string;
   }
 };
+
+    

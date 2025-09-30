@@ -26,7 +26,7 @@ export function ChatBubble({ message, isSender, onReply }: ChatBubbleProps) {
   const renderMessageContent = () => {
     if (message.audioUrl) {
       return (
-        <audio controls src={message.audioUrl} className="w-full" />
+        <audio controls src={message.audioUrl} className="w-full max-w-xs" />
       );
     }
     return <p className="text-sm break-words">{message.content}</p>;
@@ -34,10 +34,10 @@ export function ChatBubble({ message, isSender, onReply }: ChatBubbleProps) {
 
   const repliedContentPreview = () => {
     if(!message.replyTo) return null;
-    if(message.replyTo.content) {
-      return <p className={cn("text-sm truncate", isSender ? "text-primary-foreground/80" : "text-muted-foreground")}>{message.replyTo.content}</p>
+    if(message.replyTo.audioUrl) {
+      return <p className={cn("text-sm truncate", isSender ? "text-primary-foreground/80" : "text-muted-foreground")}>Audio message</p>
     }
-    return <p className={cn("text-sm truncate", isSender ? "text-primary-foreground/80" : "text-muted-foreground")}>Audio message</p>
+    return <p className={cn("text-sm truncate", isSender ? "text-primary-foreground/80" : "text-muted-foreground")}>{message.replyTo.content}</p>
   }
 
   return (
@@ -74,3 +74,5 @@ export function ChatBubble({ message, isSender, onReply }: ChatBubbleProps) {
     </div>
   );
 }
+
+    

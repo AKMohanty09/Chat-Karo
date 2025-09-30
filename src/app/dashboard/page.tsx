@@ -7,12 +7,20 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { LogOut, MessageCircle, Check, CheckCheck } from "lucide-react";
+import { LogOut, MessageCircle, Check, CheckCheck, MessageSquarePlus } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getDashboardUsers, updateUserActivity } from "@/lib/auth-actions";
+import { getDashboardUsers, updateUserActivity, getUsers } from "@/lib/auth-actions";
 import type { User } from "@/lib/types";
 import { formatDistanceToNow, format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 
 const MessageStatus = ({ status }: { status: 'sent' | 'delivered' | 'read' }) => {
     if (status === 'read') return <CheckCheck className="h-4 w-4 text-chart-2" />;
@@ -25,7 +33,10 @@ export default function DashboardPage() {
   const { user, loading, logout } = useAuth();
   const router = useRouter();
   const [users, setUsers] = useState<User[]>([]);
+  const [allUsers, setAllUsers] = useState<User[]>([]);
   const [usersLoading, setUsersLoading] = useState(true);
+  const [isNewChatOpen, setIsNewChatOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
 
   const fetchUsers = useCallback(async () => {
     if (user) {
@@ -80,6 +91,17 @@ export default function DashboardPage() {
   const openChat = (email: string) => {
     router.push(`/chat/${encodeURIComponent(email)}`);
   };
+
+  const handleNewChat = async () => {
+    const allUsers = await getUsers(user.email);
+    setAllUsers(allUsers);
+    setIsNewChatOpen(true);
+  }
+
+  const startNewConversation = (email: string) => {
+    setIsNewChatOpen(false);
+    openChat(email);
+  }
   
   const formatTimestamp = (timestamp?: Date) => {
     if (!timestamp) return '';
@@ -90,6 +112,11 @@ export default function DashboardPage() {
     }
     return format(timestamp, 'dd/MM/yy');
   };
+
+  const filteredAllUsers = allUsers.filter(u => 
+    u.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    u.email.toLowerCase().includes(searchTerm.toLowerCase())
+  );
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
@@ -112,7 +139,7 @@ export default function DashboardPage() {
           </Button>
         </div>
       </header>
-      <main className="flex-1 p-4 md:p-10">
+      <main className="flex-1 p-4 md:p-10 relative">
         <div className="mx-auto max-w-2xl">
           <Card className="shadow-lg">
             <CardHeader>
@@ -170,7 +197,50 @@ export default function DashboardPage() {
             </CardContent>
           </Card>
         </div>
+        <Dialog open={isNewChatOpen} onOpenChange={setIsNewChatOpen}>
+          <DialogTrigger asChild>
+            <Button 
+                className="fixed bottom-10 right-10 h-16 w-16 rounded-full shadow-lg" 
+                size="icon"
+                onClick={handleNewChat}
+            >
+                <MessageSquarePlus className="h-8 w-8" />
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Start a new chat</DialogTitle>
+            </DialogHeader>
+            <Input 
+                placeholder="Search by name or email"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+            />
+            <div className="max-h-80 overflow-y-auto space-y-2 pr-2">
+                {filteredAllUsers.map(u => (
+                    <div 
+                        key={u.email}
+                        className="flex items-center space-x-4 p-2 rounded-md cursor-pointer hover:bg-muted"
+                        onClick={() => startNewConversation(u.email)}
+                    >
+                         <Avatar className="h-10 w-10 border-2 border-primary">
+                            <AvatarFallback>{u.name.charAt(0).toUpperCase()}</AvatarFallback>
+                        </Avatar>
+                        <div>
+                            <p className="font-medium">{u.name}</p>
+                            <p className="text-sm text-muted-foreground">{u.email}</p>
+                        </div>
+                    </div>
+                ))}
+                {filteredAllUsers.length === 0 && (
+                    <p className="text-center text-muted-foreground pt-4">No users found.</p>
+                )}
+            </div>
+          </DialogContent>
+        </Dialog>
       </main>
     </div>
   );
 }
+
+    

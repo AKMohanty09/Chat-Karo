@@ -29,7 +29,11 @@ export async function sendMessage(
     const result = await messagesCollection.insertOne(message);
 
     if (result.insertedId) {
-      return { success: true, message: { ...message, _id: result.insertedId.toString() } as Message };
+      const fullMessage = { ...message, _id: result.insertedId.toString() } as Message;
+      if (fullMessage.replyTo) {
+        fullMessage.replyTo._id = fullMessage.replyTo._id.toString();
+      }
+      return { success: true, message: fullMessage };
     } else {
       return { success: false };
     }
@@ -108,3 +112,5 @@ export async function clearChat(
       return { success: false };
     }
 }
+
+    

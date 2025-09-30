@@ -89,12 +89,12 @@ export async function logoutUser(email: string): Promise<{success: boolean}> {
 }
 
 
-export async function getUsers(): Promise<User[]> {
+export async function getUsers(currentUserEmail: string): Promise<User[]> {
     try {
         const client = await clientPromise;
         const db = client.db();
         const usersCollection = db.collection('users');
-        const users = await usersCollection.find({}, { projection: { name: 1, email: 1, isOnline: 1, lastSeen: 1, _id: 0 } }).toArray();
+        const users = await usersCollection.find({ email: { $ne: currentUserEmail } }, { projection: { password: 0, _id: 0 } }).toArray();
         
         return users.map(u => ({
             name: u.name,
@@ -138,7 +138,7 @@ export async function getDashboardUsers(currentUserEmail: string): Promise<User[
                     email: user.email,
                     isOnline: user.isOnline,
                     lastSeen: user.lastSeen,
-                    lastMessage: lastMessage?.content,
+                    lastMessage: lastMessage?.content || (lastMessage?.audioUrl ? 'Audio message' : ''),
                     lastMessageTimestamp: lastMessage?.timestamp,
                     lastMessageStatus: lastMessage?.status,
                     lastMessageSenderEmail: lastMessage?.senderEmail,
@@ -201,3 +201,5 @@ export async function getUserStatus(email: string): Promise<{name: string, isOnl
         return null;
     }
 }
+
+    
