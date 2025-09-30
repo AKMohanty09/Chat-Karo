@@ -140,7 +140,7 @@ export default function DashboardPage() {
                   >
                     <Avatar className="relative h-12 w-12">
                       <AvatarFallback>{u.name.charAt(0).toUpperCase()}</AvatarFallback>
-                      {u.isOnline && <div className="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-green-500 border-2 border-background" />}
+                      {u.isOnline && <div className="absolute bottom-0 right-0 h-3.5 w-3.5 rounded-full bg-green-500 border-2 border-card" />}
                     </Avatar>
                     <div className="flex-1 min-w-0">
                       <div className="flex justify-between items-center">
