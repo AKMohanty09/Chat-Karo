@@ -25,7 +25,7 @@ export async function sendMessage(
     const result = await messagesCollection.insertOne(message);
 
     if (result.insertedId) {
-      return { success: true, message: { ...message, _id: result.insertedId.toString(), status: 'read' } as Message };
+      return { success: true, message: { ...message, _id: result.insertedId.toString(), status: 'sent' } as Message };
     } else {
       return { success: false };
     }
@@ -97,5 +97,52 @@ export async function clearChat(
     } catch (error) {
       console.error('Error clearing chat:', error);
       return { success: false };
+    }
+}
+
+const getConversationId = (user1: string, user2: string) => [user1, user2].sort().join('-');
+
+export async function setTypingStatus(senderEmail: string, recipientEmail: string, isTyping: boolean): Promise<{ success: boolean }> {
+    try {
+        const client = await clientPromise;
+        const db = client.db();
+        const typingCollection = db.collection('typingStatus');
+        const conversationId = getConversationId(senderEmail, recipientEmail);
+
+        if (isTyping) {
+            await typingCollection.updateOne(
+                { conversationId, senderEmail },
+                { $set: { timestamp: new Date(), recipientEmail } },
+                { upsert: true }
+            );
+            // Expire typing status after 5 seconds
+            await typingCollection.createIndex({ "timestamp": 1 }, { expireAfterSeconds: 5 });
+
+        } else {
+            await typingCollection.deleteOne({ conversationId, senderEmail });
+        }
+
+        return { success: true };
+    } catch (error) {
+        console.error('Error setting typing status:', error);
+        return { success: false };
+    }
+}
+
+export async function getTypingStatus(userEmail: string, recipientEmail: string): Promise<{ isTyping: boolean }> {
+    try {
+        const client = await clientPromise;
+        const db = client.db();
+        const typingCollection = db.collection('typingStatus');
+        const conversationId = getConversationId(userEmail, recipientEmail);
+        
+        // We are checking if the recipient is typing to the current user
+        const typingDoc = await typingCollection.findOne({ conversationId, senderEmail: recipientEmail });
+        
+        return { isTyping: !!typingDoc };
+
+    } catch (error) {
+        console.error('Error getting typing status:', error);
+        return { isTyping: false };
     }
 }

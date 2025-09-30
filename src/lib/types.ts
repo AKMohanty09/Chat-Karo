@@ -13,3 +13,10 @@ export type Message = {
   timestamp: Date;
   status: 'sent' | 'delivered' | 'read';
 };
+
+export type TypingStatus = {
+  conversationId: string;
+  senderEmail: string;
+  recipientEmail: string;
+  timestamp: Date;
+};

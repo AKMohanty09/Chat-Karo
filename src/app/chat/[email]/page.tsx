@@ -7,7 +7,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ArrowLeft, Send, Trash2 } from "lucide-react";
-import { getMessages, sendMessage, clearChat } from "@/lib/chat-actions";
+import { getMessages, sendMessage, clearChat, setTypingStatus, getTypingStatus } from "@/lib/chat-actions";
 import { getUserStatus } from "@/lib/auth-actions";
 import type { Message } from "@/lib/types";
 import { ChatBubble } from "./chat-bubble";
@@ -34,6 +34,9 @@ export default function ChatPage() {
   const [newMessage, setNewMessage] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const [isClearAlertOpen, setIsClearAlertOpen] = useState(false);
+  const [isRecipientTyping, setIsRecipientTyping] = useState(false);
+  const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -53,6 +56,13 @@ export default function ChatPage() {
     }
   }, [user, recipientEmail]);
 
+  const checkTypingStatus = useCallback(async () => {
+    if(user) {
+        const { isTyping } = await getTypingStatus(user.email, recipientEmail);
+        setIsRecipientTyping(isTyping);
+    }
+  }, [user, recipientEmail]);
+
   useEffect(() => {
     if (!loading && !user) {
       router.push("/login");
@@ -69,9 +79,16 @@ export default function ChatPage() {
 
   useEffect(() => {
     fetchMessagesAndStatus();
-    const interval = setInterval(fetchMessagesAndStatus, 2000);
-    return () => clearInterval(interval);
-  }, [fetchMessagesAndStatus]);
+    checkTypingStatus();
+
+    const messagesInterval = setInterval(fetchMessagesAndStatus, 2000);
+    const typingInterval = setInterval(checkTypingStatus, 1000);
+
+    return () => {
+        clearInterval(messagesInterval);
+        clearInterval(typingInterval);
+    }
+  }, [fetchMessagesAndStatus, checkTypingStatus]);
 
   useEffect(() => {
     scrollToBottom();
@@ -90,6 +107,8 @@ export default function ChatPage() {
     if (response.success && response.message) {
       setMessages(prev => [...prev, response.message!]);
       setNewMessage("");
+      if(typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+      setTypingStatus(user.email, recipientEmail, false);
     }
   };
 
@@ -102,10 +121,33 @@ export default function ChatPage() {
         setIsClearAlertOpen(false);
     }
   };
+  
+  const handleTyping = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setNewMessage(value);
+
+    if(!user) return;
+
+    if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+    }
+
+    if (value.trim() !== '') {
+        setTypingStatus(user.email, recipientEmail, true);
+        typingTimeoutRef.current = setTimeout(() => {
+            setTypingStatus(user.email, recipientEmail, false);
+        }, 3000);
+    } else {
+        setTypingStatus(user.email, recipientEmail, false);
+    }
+  }
 
   const recipientInitial = recipientName ? recipientName.charAt(0).toUpperCase() : "?";
 
   const renderStatus = () => {
+    if (isRecipientTyping) {
+        return <p className="text-xs text-green-500">typing...</p>;
+    }
     if (recipientStatus?.isOnline) {
       return <p className="text-xs text-green-500">Online</p>;
     }
@@ -153,7 +195,7 @@ export default function ChatPage() {
               placeholder="Type a message..."
               className="flex-1"
               value={newMessage}
-              onChange={(e) => setNewMessage(e.target.value)}
+              onChange={handleTyping}
             />
             <Button type="submit">
               <Send className="h-5 w-5" />
