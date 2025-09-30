@@ -11,11 +11,12 @@ import { useState, useRef } from 'react';
 type ChatBubbleProps = {
   message: Message;
   isSender: boolean;
+  recipientName: string;
   onReply: (message: Message) => void;
   onDelete: (message: Message) => void;
 };
 
-export function ChatBubble({ message, isSender, onReply, onDelete }: ChatBubbleProps) {
+export function ChatBubble({ message, isSender, recipientName, onReply, onDelete }: ChatBubbleProps) {
   const { user } = useAuth();
   
   // Long press handling
@@ -83,8 +84,8 @@ export function ChatBubble({ message, isSender, onReply, onDelete }: ChatBubbleP
         >
         {message.replyTo && (
             <div className={cn("border-l-2 pl-2 mb-1", isSender ? "border-primary-foreground/50" : "border-primary")}>
-                <p className="font-bold text-sm">
-                    {message.replyTo.senderEmail === user?.email ? "You" : message.replyTo.senderEmail.split('@')[0]}
+                <p className="font-bold text-sm truncate">
+                    {message.replyTo.senderEmail === user?.email ? "You" : recipientName}
                 </p>
                 {repliedContentPreview()}
             </div>

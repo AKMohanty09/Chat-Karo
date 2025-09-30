@@ -352,6 +352,7 @@ export default function ChatPage() {
                     key={index} 
                     message={msg} 
                     isSender={msg.senderEmail === user.email}
+                    recipientName={recipientName}
                     onReply={handleStartReply}
                     onDelete={() => handleDeleteMessage(msg)}
                 />
