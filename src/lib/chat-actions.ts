@@ -76,3 +76,26 @@ export async function getMessages(
     return [];
   }
 }
+
+export async function clearChat(
+    user1Email: string,
+    user2Email: string
+  ): Promise<{ success: boolean }> {
+    try {
+      const client = await clientPromise;
+      const db = client.db();
+      const messagesCollection = db.collection('messages');
+  
+      await messagesCollection.deleteMany({
+        $or: [
+          { senderEmail: user1Email, recipientEmail: user2Email },
+          { senderEmail: user2Email, recipientEmail: user1Email },
+        ],
+      });
+  
+      return { success: true };
+    } catch (error) {
+      console.error('Error clearing chat:', error);
+      return { success: false };
+    }
+}

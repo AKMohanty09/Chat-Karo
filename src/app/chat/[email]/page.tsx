@@ -6,10 +6,20 @@ import { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ArrowLeft, Send } from "lucide-react";
-import { getMessages, sendMessage } from "@/lib/chat-actions";
+import { ArrowLeft, Send, Trash2 } from "lucide-react";
+import { getMessages, sendMessage, clearChat } from "@/lib/chat-actions";
 import type { Message } from "@/lib/types";
 import { ChatBubble } from "./chat-bubble";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export default function ChatPage() {
   const { user, loading } = useAuth();
@@ -20,6 +30,7 @@ export default function ChatPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [newMessage, setNewMessage] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [isClearAlertOpen, setIsClearAlertOpen] = useState(false);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -72,6 +83,16 @@ export default function ChatPage() {
     }
   };
 
+  const handleClearChat = async () => {
+    if(user) {
+        const response = await clearChat(user.email, recipientEmail);
+        if (response.success) {
+            setMessages([]);
+        }
+        setIsClearAlertOpen(false);
+    }
+  };
+
   const recipientInitial = recipientName ? recipientName.charAt(0).toUpperCase() : "?";
 
   return (
@@ -91,6 +112,10 @@ export default function ChatPage() {
              </div>
           </div>
         </div>
+        <Button variant="ghost" size="icon" onClick={() => setIsClearAlertOpen(true)}>
+            <Trash2 className="h-5 w-5" />
+            <span className="sr-only">Clear Chat</span>
+        </Button>
       </header>
 
       <main className="flex-1 overflow-y-auto p-4 md:p-6">
@@ -116,6 +141,21 @@ export default function ChatPage() {
             </Button>
           </form>
       </footer>
+      <AlertDialog open={isClearAlertOpen} onOpenChange={setIsClearAlertOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete your
+              chat history with {recipientName}.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleClearChat}>Continue</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
