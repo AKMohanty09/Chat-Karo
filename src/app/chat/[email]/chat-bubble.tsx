@@ -50,7 +50,7 @@ export function ChatBubble({ message, isSender, onReply }: ChatBubbleProps) {
         </div>
         <div
             className={cn(
-            "max-w-xs rounded-lg p-2 md:max-w-md w-full",
+            "max-w-xs rounded-lg p-2 md:max-w-md",
             isSender
                 ? "bg-primary text-primary-foreground order-2"
                 : "bg-muted order-1"
