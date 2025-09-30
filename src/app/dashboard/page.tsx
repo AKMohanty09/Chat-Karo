@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/providers/auth-provider";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -9,16 +9,29 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LogOut, MessageCircle, User as UserIcon } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { getUsers } from "@/lib/auth-actions";
+import type { User } from "@/lib/types";
 
 export default function DashboardPage() {
   const { user, loading, logout } = useAuth();
   const router = useRouter();
+  const [users, setUsers] = useState<User[]>([]);
+  const [usersLoading, setUsersLoading] = useState(true);
 
   useEffect(() => {
     if (!loading && !user) {
       router.push("/login");
     }
   }, [user, loading, router]);
+
+  useEffect(() => {
+    if (user) {
+      getUsers().then((fetchedUsers) => {
+        setUsers(fetchedUsers.filter(u => u.email !== user.email));
+        setUsersLoading(false);
+      });
+    }
+  }, [user]);
 
   if (loading || !user) {
     return (
@@ -74,21 +87,41 @@ export default function DashboardPage() {
         <div className="mx-auto max-w-2xl">
           <Card className="shadow-lg">
             <CardHeader>
-              <CardTitle className="text-2xl">Welcome to your Dashboard, {user.name}!</CardTitle>
+              <CardTitle className="text-2xl">Available Users</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <p className="text-muted-foreground">This is your personalized space. Here's your profile information:</p>
-              <div className="flex items-center space-x-4 rounded-md border p-4">
-                <UserIcon className="h-6 w-6 text-primary" />
-                <div className="flex-1 space-y-1">
-                  <p className="text-sm font-medium leading-none">
-                    Email Address
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    {user.email}
-                  </p>
+              {usersLoading ? (
+                <div className="space-y-4">
+                  {[...Array(3)].map((_, i) => (
+                    <div key={i} className="flex items-center space-x-4 rounded-md border p-4">
+                      <Skeleton className="h-12 w-12 rounded-full" />
+                      <div className="flex-1 space-y-2">
+                        <Skeleton className="h-4 w-3/4" />
+                        <Skeleton className="h-4 w-1/2" />
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              </div>
+              ) : (
+                users.map((u) => (
+                  <div key={u.email} className="flex items-center space-x-4 rounded-md border p-4">
+                    <Avatar className="h-12 w-12">
+                      <AvatarFallback>{u.name.charAt(0).toUpperCase()}</AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1 space-y-1">
+                      <p className="text-sm font-medium leading-none">
+                        {u.name}
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        {u.email}
+                      </p>
+                    </div>
+                  </div>
+                ))
+              )}
+               { !usersLoading && users.length === 0 && (
+                <p className="text-center text-muted-foreground pt-4">No other users found.</p>
+               )}
             </CardContent>
           </Card>
         </div>

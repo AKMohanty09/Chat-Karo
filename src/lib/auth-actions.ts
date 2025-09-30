@@ -71,3 +71,16 @@ export async function loginUser(email: string, password: string):Promise<AuthRes
         return { success: false, message: 'An internal server error occurred.' };
     }
 }
+
+export async function getUsers(): Promise<User[]> {
+    try {
+        const client = await clientPromise;
+        const db = client.db();
+        const usersCollection = db.collection('users');
+        const users = await usersCollection.find({}, { projection: { name: 1, email: 1, _id: 0 } }).toArray();
+        return users as User[];
+    } catch (error) {
+        console.error('Error fetching users:', error);
+        return [];
+    }
+}
