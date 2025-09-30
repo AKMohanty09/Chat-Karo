@@ -12,7 +12,7 @@ type ChatBubbleProps = {
 
 export function ChatBubble({ message, isSender }: ChatBubbleProps) {
   const messageStatus = () => {
-    if (message.status === 'read') return <CheckCheck className="h-4 w-4 text-destructive" />;
+    if (message.status === 'read') return <CheckCheck className="h-4 w-4 text-chart-2" />;
     if (message.status === 'delivered') return <CheckCheck className="h-4 w-4 text-accent" />;
     return <Check className="h-4 w-4 text-muted-foreground" />;
   };
